@@ -17,6 +17,8 @@ interface BotConfig {
   currency: string;
   activeStrats: string[];
   bets: Record<string, number>;
+  playG: boolean;
+  betG: number;
   stopLoss: number;
   takeProfit: number;
   seedInterval: number;
@@ -51,6 +53,9 @@ class BotInstance {
   stratBNums: number[] = [];
   stratBLossCounter: number = 0;
   stratBCurrentBet: number = 0;
+  stratGNums: number[] = [];
+  stratGLossCounter: number = 0;
+  stratGCurrentBet: number = 0;
   labSeqC: number[] = [1, 1];
   labSeqD: number[] = [1, 1];
   labSeqE: number[] = [1, 1];
@@ -71,8 +76,10 @@ class BotInstance {
     this.dynamicLimit = config.rescueLimit;
     this.activeStrat = config.activeStrats[0] || "A";
     this.stratBCurrentBet = config.bets["B"] || 0;
+    this.stratGCurrentBet = config.bets["G"] || 0;
     this.initBoardData();
     this.stratBNums = this.generateRandom8();
+    this.stratGNums = [0, ...this.generateSmart6()];
   }
 
   initBoardData() {
@@ -91,6 +98,18 @@ class BotInstance {
       nums.add(Math.floor(Math.random() * 37));
     }
     return Array.from(nums);
+  }
+
+  generateSmart6() {
+    const counts: Record<number, number> = {};
+    for (let i = 1; i <= 36; i++) counts[i] = 0;
+    this.history.forEach(n => {
+      if (typeof n === 'number' && n >= 1 && n <= 36) counts[n]++;
+    });
+    return Object.keys(counts)
+      .map(Number)
+      .sort((a, b) => counts[a] - counts[b])
+      .slice(0, 6);
   }
 
   log(msg: string, color: string = "white") {
@@ -151,16 +170,24 @@ class BotInstance {
     if (strat === "A") {
       const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
       if (this.rezimA === "TUCET") {
-        this.history.forEach(n => { if (n !== 0) counts[Math.floor((n - 1) / 12) + 1]++; });
+        this.history.forEach(n => { 
+          if (typeof n === 'number' && n >= 1 && n <= 36) {
+            counts[Math.floor((n - 1) / 12) + 1]++; 
+          }
+        });
       } else {
-        this.history.forEach(n => { if (n !== 0) counts[(n - 1) % 3 + 1]++; });
+        this.history.forEach(n => { 
+          if (typeof n === 'number' && n >= 1 && n <= 36) {
+            counts[(n - 1) % 3 + 1]++; 
+          }
+        });
       }
       return Object.keys(counts).map(Number).sort((a, b) => counts[a] - counts[b]).slice(0, 2);
     } else if (strat === "C") {
       const c: Record<string, number> = { RED: 0, BLACK: 0, EVEN: 0, ODD: 0, LOW: 0, HIGH: 0 };
       const redNums = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
       this.history.forEach(n => {
-        if (n === 0) return;
+        if (typeof n !== 'number' || n < 1 || n > 36) return;
         if (redNums.includes(n)) c.RED++; else c.BLACK++;
         if (n % 2 === 0) c.EVEN++; else c.ODD++;
         if (n <= 18) c.LOW++; else c.HIGH++;
@@ -168,7 +195,11 @@ class BotInstance {
       return Object.keys(c).sort((a, b) => c[a] - c[b])[0];
     } else if (strat === "D") {
       const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-      this.history.forEach(n => { if (n !== 0) counts[Math.floor((n - 1) / 6) + 1]++; });
+      this.history.forEach(n => { 
+        if (typeof n === 'number' && n >= 1 && n <= 36) {
+          counts[Math.floor((n - 1) / 6) + 1]++; 
+        }
+      });
       return Object.keys(counts).map(Number).sort((a, b) => counts[a] - counts[b]).slice(0, 3);
     } else if (strat === "E") {
       const scores = this.allSplits.map(s => ({ s, count: this.history.filter(n => s.includes(n)).length }));
@@ -176,6 +207,8 @@ class BotInstance {
     } else if (strat === "F") {
       const scores = this.allCorners.map(c => ({ c, count: this.history.filter(n => c.includes(n)).length }));
       return scores.sort((a, b) => a.count - b.count).slice(0, 4).map(x => x.c);
+    } else if (strat === "G") {
+      return [0, ...this.generateSmart6()];
     }
   }
 
@@ -310,7 +343,7 @@ class BotInstance {
             const targets = this.getSmartTargets("A");
             targets.forEach((t: number) => {
               const amt = this.config.bets["A"] * u;
-              betsPayload.push({ pocket: this.getPocketStrA(this.rezimA, t), bet: amt.toFixed(8) });
+              betsPayload.push({ pocket: this.getPocketStrA(this.rezimA, t), bet: parseFloat(amt.toFixed(8)) });
               totalBetSpin += amt;
             });
             infoMsg = `A-${this.rezimA} (${u}u)`;
@@ -319,7 +352,7 @@ class BotInstance {
           if (this.stratBCurrentBet >= this.config.bets["B"] * this.dynamicLimit) isCrisis = true;
           else {
             this.stratBNums.forEach(n => {
-              betsPayload.push({ pocket: n.toString(), bet: this.stratBCurrentBet.toFixed(8) });
+              betsPayload.push({ pocket: n.toString(), bet: parseFloat(this.stratBCurrentBet.toFixed(8)) });
               totalBetSpin += this.stratBCurrentBet;
             });
             infoMsg = `B-Lot. (${(this.stratBCurrentBet * this.stratBNums.length).toFixed(8)})`;
@@ -338,7 +371,7 @@ class BotInstance {
               HIGH: "19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36"
             };
             const amt = this.config.bets["C"] * u;
-            betsPayload.push({ pocket: pockets[target], bet: amt.toFixed(8) });
+            betsPayload.push({ pocket: pockets[target], bet: parseFloat(amt.toFixed(8)) });
             totalBetSpin += amt;
             infoMsg = `C-${target} (${u}u)`;
           }
@@ -350,7 +383,7 @@ class BotInstance {
             const amt = this.config.bets["D"] * u;
             lines.forEach((l: number) => {
               const p = Array.from({ length: 6 }, (_, i) => (l - 1) * 6 + 1 + i).join(",");
-              betsPayload.push({ pocket: p, bet: amt.toFixed(8) });
+              betsPayload.push({ pocket: p, bet: parseFloat(amt.toFixed(8)) });
               totalBetSpin += amt;
             });
             infoMsg = `D-Šest. (${u}u)`;
@@ -362,7 +395,7 @@ class BotInstance {
             const splits = this.getSmartTargets("E");
             const amt = this.config.bets["E"] * u;
             splits.forEach((s: number[]) => {
-              betsPayload.push({ pocket: `${s[0]},${s[1]}`, bet: amt.toFixed(8) });
+              betsPayload.push({ pocket: `${s[0]},${s[1]}`, bet: parseFloat(amt.toFixed(8)) });
               totalBetSpin += amt;
             });
             infoMsg = `E-Splity (${u}u)`;
@@ -374,15 +407,33 @@ class BotInstance {
             const corners = this.getSmartTargets("F");
             const amt = this.config.bets["F"] * u;
             corners.forEach((c: number[]) => {
-              betsPayload.push({ pocket: `${c[0]},${c[1]},${c[2]},${c[3]}`, bet: amt.toFixed(8) });
+              betsPayload.push({ pocket: `${c[0]},${c[1]},${c[2]},${c[3]}`, bet: parseFloat(amt.toFixed(8)) });
               totalBetSpin += amt;
             });
             infoMsg = `F-Čtveř. (${u}u)`;
           }
+        } else if (this.activeStrat === "G") {
+          if (this.stratGCurrentBet >= this.config.bets["G"] * this.dynamicLimit) isCrisis = true;
+          else {
+            this.stratGNums = this.getSmartTargets("G");
+            this.stratGNums.forEach(n => {
+              betsPayload.push({ pocket: n.toString(), bet: parseFloat(this.stratGCurrentBet.toFixed(8)) });
+              totalBetSpin += this.stratGCurrentBet;
+            });
+            infoMsg = `G-AI Lot. (${(this.stratGCurrentBet * this.stratGNums.length).toFixed(8)})`;
+          }
         }
 
         if (isCrisis && drawdown > 0) {
-          this.triggerRescuePivot(drawdown);
+          await this.triggerRescuePivot(drawdown);
+          continue;
+        }
+
+        if (betsPayload.length === 0) {
+          this.log("⚠️ No bets generated. Checking configuration...", "#fbbf24");
+          const available = this.config.activeStrats.length > 0 ? this.config.activeStrats : ["A"];
+          this.activeStrat = available[0];
+          await new Promise(r => setTimeout(r, 2000));
           continue;
         }
 
@@ -393,7 +444,12 @@ class BotInstance {
 
         const data = response.data;
         if (data.errors) {
-          this.log(`API Error: ${data.errors[0].message}`, "#ef4444");
+          const errMsg = data.errors[0].message;
+          this.log(`API Error: ${errMsg}`, "#ef4444");
+          if (errMsg === "incorrect_bet") {
+            this.log(`🔍 Debug: Strat ${this.activeStrat}, Total: ${totalBetSpin.toFixed(8)}`, "#94a3b8");
+            this.log(`📦 Payload: ${JSON.stringify(betsPayload[0])}`, "#94a3b8");
+          }
           await new Promise(r => setTimeout(r, 5000));
           continue;
         }
@@ -463,6 +519,14 @@ class BotInstance {
         } else if (this.activeStrat === "F") {
           const u = this.getLabBet(this.labSeqF);
           this.labSeqF = this.updateLab(this.labSeqF, isWin, u);
+        } else if (this.activeStrat === "G") {
+          if (isWin) {
+            this.stratGLossCounter = 0;
+            this.stratGCurrentBet = this.config.bets["G"];
+          } else {
+            this.stratGLossCounter++;
+            if (this.stratGLossCounter % 2 === 0) this.stratGCurrentBet *= 2;
+          }
         }
 
         // Profit Lock
@@ -473,6 +537,8 @@ class BotInstance {
           this.labSeqA = [1, 1];
           this.stratBLossCounter = 0;
           this.stratBCurrentBet = this.config.bets["B"];
+          this.stratGLossCounter = 0;
+          this.stratGCurrentBet = this.config.bets["G"];
           this.labSeqC = [1, 1]; this.labSeqD = [1, 1]; this.labSeqE = [1, 1]; this.labSeqF = [1, 1];
           
           this.log(`🔒 LOCK (+${diff.toFixed(8)})`, "#22d3ee");
@@ -527,7 +593,7 @@ class BotInstance {
     this.io.emit("bot:status", { running: false });
   }
 
-  triggerRescuePivot(drawdown: number) {
+  async triggerRescuePivot(drawdown: number) {
     const safeStrats = this.config.activeStrats.filter(s => ["A", "C", "D", "E", "F"].includes(s) && s !== this.activeStrat);
     const candidates = safeStrats.length ? safeStrats : ["A", "C", "D", "E", "F"].filter(s => s !== this.activeStrat);
     
@@ -558,6 +624,7 @@ class BotInstance {
     this.sendTg(`🚑 KRIZE (TRUE LABOUCHERE PIVOT)!\nDluh: ${drawdown.toFixed(8)}\nAI nasazuje strategii: ${newStrat}\nLimit uvolněn na: ${this.dynamicLimit}u`);
 
     this.labSeqA = [1, 1]; this.stratBLossCounter = 0; this.stratBCurrentBet = this.config.bets["B"];
+    this.stratGLossCounter = 0; this.stratGCurrentBet = this.config.bets["G"];
     this.labSeqC = [1, 1]; this.labSeqD = [1, 1]; this.labSeqE = [1, 1]; this.labSeqF = [1, 1];
 
     if (newStrat === "A") this.labSeqA = newSeq;
@@ -567,7 +634,7 @@ class BotInstance {
     else if (newStrat === "F") this.labSeqF = newSeq;
 
     this.activeStrat = newStrat;
-    this.rotateSeed();
+    await this.rotateSeed();
   }
 }
 

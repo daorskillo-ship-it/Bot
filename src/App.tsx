@@ -72,12 +72,14 @@ export default function App() {
     playD: false,
     playE: false,
     playF: false,
+    playG: true,
     betA: '0.00000001',
     betB: '0.00000001',
     betC: '0.00000001',
     betD: '0.00000001',
     betE: '0.00000001',
     betF: '0.00000001',
+    betG: '0.00000001',
     rescueLimit: '25',
     stopLoss: '10.0',
     takeProfit: '0.0',
@@ -85,13 +87,14 @@ export default function App() {
   });
 
   const logEndRef = useRef<HTMLDivElement>(null);
+  const logContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const newSocket = io();
     setSocket(newSocket);
 
     newSocket.on('bot:status', (data) => setRunning(data.running));
-    newSocket.on('bot:log', (log) => setLogs(prev => [...prev.slice(-99), log]));
+    newSocket.on('bot:log', (log) => setLogs(prev => [...prev.slice(-499), log]));
     newSocket.on('bot:update', (data) => setStatus(prev => ({ ...prev, ...data })));
 
     return () => {
@@ -100,7 +103,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = logContainerRef.current;
+    if (container) {
+      // If user is within 100px of bottom, auto-scroll
+      const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+      if (isAtBottom) {
+        logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
   }, [logs]);
 
   const handleStart = async () => {
@@ -111,6 +121,7 @@ export default function App() {
     if (config.playD) activeStrats.push('D');
     if (config.playE) activeStrats.push('E');
     if (config.playF) activeStrats.push('F');
+    if (config.playG) activeStrats.push('G');
 
     const payload = {
       ...config,
@@ -124,7 +135,8 @@ export default function App() {
         C: parseFloat(config.betC) || 0,
         D: parseFloat(config.betD) || 0,
         E: parseFloat(config.betE) || 0,
-        F: parseFloat(config.betF) || 0
+        F: parseFloat(config.betF) || 0,
+        G: parseFloat(config.betG) || 0
       }
     };
 
@@ -227,6 +239,7 @@ export default function App() {
                     { id: 'playD', label: 'D: 3x Šestice (Smart AI)' },
                     { id: 'playE', label: 'E: 8x Dvojice (Smart AI)', color: 'text-amber-400' },
                     { id: 'playF', label: 'F: 4x Čtveřice (Smart AI)', color: 'text-amber-400' },
+                    { id: 'playG', label: 'G: AI Loterie (6+0)', color: 'text-emerald-400' },
                   ].map(strat => (
                     <label key={strat.id} className="flex items-center gap-3 cursor-pointer group">
                       <input 
@@ -242,7 +255,7 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                {['A', 'B', 'C', 'D', 'E', 'F'].map(s => (
+                {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(s => (
                   <div key={s} className="space-y-1">
                     <label className="text-[10px] font-bold text-slate-500 uppercase">Bet {s}</label>
                     <input 
@@ -467,7 +480,7 @@ export default function App() {
               <Terminal className="w-5 h-5 text-indigo-400" />
               <h2 className="font-semibold text-sm uppercase tracking-wider">Live Console</h2>
             </div>
-            <div className="flex-1 p-4 font-mono text-xs overflow-y-auto custom-scrollbar bg-slate-950/50">
+            <div ref={logContainerRef} className="flex-1 p-4 font-mono text-xs overflow-y-auto custom-scrollbar bg-slate-950/50">
               {logs.length === 0 && (
                 <div className="h-full flex flex-col items-center justify-center text-slate-600 gap-2">
                   <Terminal className="w-8 h-8 opacity-20" />
