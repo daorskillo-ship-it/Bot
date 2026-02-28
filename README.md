@@ -40,6 +40,34 @@ Railway is faster but has a monthly limit on free usage.
 
 ---
 
+## Option 3: Google Cloud Run (Professional)
+
+Google Cloud Run is highly scalable and offers a generous free tier.
+
+### 1. Install Google Cloud SDK
+Make sure you have the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) installed on your computer.
+
+### 2. Prepare for Deployment
+1. Open your terminal in the project folder.
+2. Run `gcloud auth login` to sign in.
+3. Run `gcloud config set project YOUR_PROJECT_ID`.
+
+### 3. Deploy with one command
+Run the following command to build and deploy your bot:
+```bash
+gcloud run deploy paradice-bot --source . --platform managed --region europe-west1 --allow-unauthenticated
+```
+*Note: Replace `europe-west1` with your preferred region.*
+
+### 4. Environment Variables on Google Cloud
+If you need to add secrets (like Telegram tokens):
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/run).
+2. Select your service `paradice-bot`.
+3. Click **"Edit & Deploy New Revision"**.
+4. Go to **"Variables & Secrets"** and add your values.
+
+---
+
 ## Environment Variables
 
 If you want to use Telegram or other features securely, add these in your host's **Environment Variables** section:
