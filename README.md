@@ -1,11 +1,58 @@
-<div align="center">
+# Paradice Trinity Bot - Deployment Guide
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+This bot is a full-stack React + Express application. To host it permanently for free, follow these steps.
 
-  <h1>Built with AI Studio</h2>
+## Option 1: Render (Recommended)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Render is the easiest way to host this bot for free.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+### 1. Create a GitHub Repository
+1. Go to [GitHub](https://github.com) and create a new private repository.
+2. Upload all the files from this project to that repository.
 
-</div>
+### 2. Deploy to Render
+1. Go to [Render.com](https://render.com) and create a free account.
+2. Click **"New +"** and select **"Web Service"**.
+3. Connect your GitHub account and select your bot repository.
+4. Use the following settings:
+   - **Runtime**: `Node`
+   - **Build Command**: `npm install && npm run build`
+   - **Start Command**: `npm start`
+   - **Instance Type**: `Free`
+
+### 3. Keep it Awake (Crucial)
+Render's free tier "sleeps" after 15 minutes of inactivity. To keep the bot running 24/7:
+1. Go to [Cron-job.org](https://cron-job.org).
+2. Create a free account.
+3. Create a new "Cronjob" that pings your Render URL (e.g., `https://your-bot.onrender.com`) every **10 minutes**.
+4. This will prevent the bot from ever stopping.
+
+---
+
+## Option 2: Railway
+
+Railway is faster but has a monthly limit on free usage.
+
+1. Go to [Railway.app](https://railway.app).
+2. Click **"New Project"** -> **"Deploy from GitHub repo"**.
+3. Select your repository.
+4. Railway will automatically detect the `start` script and deploy it.
+
+---
+
+## Environment Variables
+
+If you want to use Telegram or other features securely, add these in your host's **Environment Variables** section:
+- `PORT`: (Automatically set by Render/Railway)
+- `NODE_ENV`: `production`
+
+---
+
+## Local Development
+
+If you want to run it on your own computer:
+1. Install [Node.js](https://nodejs.org).
+2. Open a terminal in the project folder.
+3. Run `npm install`.
+4. Run `npm run dev`.
+5. Open `http://localhost:3000` in your browser.
