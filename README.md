@@ -68,6 +68,25 @@ If you need to add secrets (like Telegram tokens):
 
 ---
 
+## Option 4: Run on Windows PC (Local)
+
+You can run the bot directly on your Windows computer.
+
+### 1. Install Node.js
+Download and install the **LTS version** from [nodejs.org](https://nodejs.org/).
+
+### 2. Download and Extract
+Download the project files and extract them into a folder on your computer.
+
+### 3. Run the Bot
+1. Find the file named **`run_on_windows.bat`** in the project folder.
+2. **Double-click** it.
+3. The first time you run it, it will automatically install all dependencies and build the app (this takes about 1-2 minutes).
+4. Once it says `[SUCCESS] Starting the bot...`, open your web browser and go to:
+   **`http://localhost:3000`**
+
+---
+
 ## Environment Variables
 
 If you want to use Telegram or other features securely, add these in your host's **Environment Variables** section:
