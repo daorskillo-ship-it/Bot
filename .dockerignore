@@ -3,5 +3,5 @@ dist
 .git
 .env
 README.md
-Dockerfile
-.dockerignore
+*.bat
+docker-compose.yml

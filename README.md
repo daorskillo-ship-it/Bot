@@ -87,11 +87,38 @@ Download the project files and extract them into a folder on your computer.
 
 ---
 
+## ⚠️ Important: Keeping the Bot Running 24/7
+
+By default, Google Cloud Run is "serverless," which means it might stop the bot if no one is looking at the website. To keep your bot running 24/7:
+
+1.  Go to the [Google Cloud Console](https://console.cloud.google.com/run).
+2.  Click on your service `paradice-bot`.
+3.  Click **"Edit & Deploy New Revision"**.
+4.  Scroll down to the **"Autoscaling"** section.
+5.  Set **"Minimum number of instances"** to **1**.
+6.  Click **"Deploy"**.
+
+This ensures that at least one copy of your bot is always awake and betting, even if you close your browser!
+
+---
+
 ## Environment Variables
 
-If you want to use Telegram or other features securely, add these in your host's **Environment Variables** section:
-- `PORT`: (Automatically set by Render/Railway)
+If you want the bot to **start automatically** and run 24/7 without you needing to click "Start" in the browser, add these in your host's (Google Cloud/Render) **Environment Variables** section:
+
+- `CASINO_TOKEN`: Your Paradice access token (REQUIRED for auto-start)
+- `CURRENCY`: e.g., `POL`, `USDT_BEP`, `DOGE` (Default: `POL`)
+- `ACTIVE_STRATS`: e.g., `A,B,G` (Default: `A`)
+- `BET_A`: Base bet for Strat A (Default: `0.00000001`)
+- `STOP_LOSS`: Profit amount to stop at (Default: `100`)
+- `TAKE_PROFIT`: Profit amount to stop at (Default: `100`)
+- `TG_TOKEN`: Your Telegram Bot Token
+- `TG_CHAT`: Your Telegram Chat ID
+- `AI_MODE`: `true` to enable AI strategy switching (Default: `false`)
+- `RISK_TOLERANCE`: `LOW`, `MEDIUM`, or `HIGH` (Default: `MEDIUM`)
+- `GEMINI_API_KEY`: Your Google Gemini API Key for deep pattern analysis
 - `NODE_ENV`: `production`
+- `PORT`: (Automatically set by host)
 
 ---
 
